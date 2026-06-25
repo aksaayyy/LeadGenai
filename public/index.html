@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Lead Capture Form</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="container">
+    <div class="card">
+      <div class="header">
+        <h1>Contact Us</h1>
+        <p>Submit your requirement and we'll get back to you</p>
+      </div>
+
+      <form id="leadForm" novalidate>
+        <div class="form-group">
+          <label for="name">Full Name <span class="required">*</span></label>
+          <input type="text" id="name" name="name" required placeholder="John Doe">
+          <span class="error" id="nameError"></span>
+        </div>
+
+        <div class="form-group">
+          <label for="email">Email Address <span class="required">*</span></label>
+          <input type="email" id="email" name="email" required placeholder="john@example.com">
+          <span class="error" id="emailError"></span>
+        </div>
+
+        <div class="form-group">
+          <label for="phone">Phone Number</label>
+          <input type="tel" id="phone" name="phone" placeholder="+1 (555) 000-0000">
+        </div>
+
+        <div class="form-group">
+          <label for="company">Company Name (optional)</label>
+          <input type="text" id="company" name="company" placeholder="Acme Inc.">
+        </div>
+
+        <div class="form-group">
+          <label for="requirement">Requirement / Message <span class="required">*</span></label>
+          <textarea id="requirement" name="requirement" required rows="4" placeholder="Describe your requirement..."></textarea>
+          <span class="error" id="requirementError"></span>
+        </div>
+
+        <button type="submit" class="btn btn-primary" id="submitBtn">
+          <span class="btn-text">Submit</span>
+          <span class="btn-loading" style="display:none;">Sending...</span>
+        </button>
+      </form>
+
+      <div id="successMessage" class="success-message" style="display:none;">
+        <div class="success-icon">✓</div>
+        <h3>Thank you!</h3>
+        <p>Your request has been submitted. Check your email for confirmation.</p>
+        <a href="/dashboard" class="btn btn-secondary">View Dashboard</a>
+      </div>
+
+      <div id="errorMessage" class="error-message" style="display:none;">
+        <p id="errorText"></p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const form = document.getElementById('leadForm');
+    const submitBtn = document.getElementById('submitBtn');
+    const successMsg = document.getElementById('successMessage');
+    const errorMsg = document.getElementById('errorMessage');
+    const errorText = document.getElementById('errorText');
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+
+      clearErrors();
+      setLoading(true);
+
+      const formData = new FormData(form);
+      const data = {
+        name: formData.get('name').trim(),
+        email: formData.get('email').trim(),
+        phone: formData.get('phone').trim(),
+        company: formData.get('company').trim(),
+        requirement: formData.get('requirement').trim()
+      };
+
+      try {
+        const res = await fetch('/api/leads', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(data)
+        });
+
+        const result = await res.json();
+
+        if (!res.ok) {
+          throw new Error(result.error || 'Submission failed');
+        }
+
+        form.style.display = 'none';
+        errorMsg.style.display = 'none';
+        successMsg.style.display = 'block';
+      } catch (err) {
+        errorText.textContent = err.message;
+        errorMsg.style.display = 'block';
+      } finally {
+        setLoading(false);
+      }
+    });
+
+    function setLoading(isLoading) {
+      submitBtn.disabled = isLoading;
+      submitBtn.querySelector('.btn-text').style.display = isLoading ? 'none' : 'inline';
+      submitBtn.querySelector('.btn-loading').style.display = isLoading ? 'inline' : 'none';
+    }
+
+    function clearErrors() {
+      document.querySelectorAll('.error').forEach(el => el.textContent = '');
+      document.querySelectorAll('.form-group').forEach(el => el.classList.remove('has-error'));
+      errorMsg.style.display = 'none';
+    }
+
+    form.querySelectorAll('input, textarea').forEach(input => {
+      input.addEventListener('input', () => {
+        const errorEl = document.getElementById(input.id + 'Error');
+        if (errorEl) errorEl.textContent = '';
+        input.closest('.form-group').classList.remove('has-error');
+      });
+    });
+  </script>
+</body>
+</html>

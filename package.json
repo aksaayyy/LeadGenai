@@ -1,0 +1,14 @@
+{
+  "name": "lead-management",
+  "version": "1.0.0",
+  "description": "Automated Lead Management & Email Tracking System",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.18.2",
+    "nodemailer": "^6.9.10",
+    "uuid": "^9.0.1"
+  }
+}

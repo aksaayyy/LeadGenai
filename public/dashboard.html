@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Analytics Dashboard</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="dashboard-container">
+    <header class="dashboard-header">
+      <h1>📊 Analytics Dashboard</h1>
+      <a href="/" class="btn btn-secondary">← Back to Form</a>
+    </header>
+
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-icon">👥</div>
+        <div class="stat-value" id="totalLeads">0</div>
+        <div class="stat-label">Total Leads</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon">📧</div>
+        <div class="stat-value" id="emailsSent">0</div>
+        <div class="stat-label">Emails Sent</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon">👁️</div>
+        <div class="stat-value" id="emailsOpened">0</div>
+        <div class="stat-label">Emails Opened</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon">📈</div>
+        <div class="stat-value" id="openRate">0%</div>
+        <div class="stat-label">Open Rate</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon">🖱️</div>
+        <div class="stat-value" id="linksClicked">0</div>
+        <div class="stat-label">Links Clicked</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon">🎯</div>
+        <div class="stat-value" id="clickRate">0%</div>
+        <div class="stat-label">Click Rate</div>
+      </div>
+    </div>
+
+    <div class="section">
+      <h2>Recent Leads</h2>
+      <div class="table-container">
+        <table id="leadsTable">
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th>Email</th>
+              <th>Company</th>
+              <th>Category</th>
+              <th>Priority</th>
+              <th>Sent</th>
+              <th>Opened</th>
+              <th>Clicked</th>
+              <th>Submitted</th>
+            </tr>
+          </thead>
+          <tbody id="leadsBody">
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-header">
+        <h2>Email Tracking Details</h2>
+        <a href="/api/ethereal" target="_blank" class="btn btn-sm">View Emails on Ethereal</a>
+      </div>
+      <p class="help-text">Open and click events are tracked via 1×1 pixel and redirect links in emails. Check Ethereal to see sent emails.</p>
+    </div>
+  </div>
+
+  <script>
+    async function loadStats() {
+      try {
+        const res = await fetch('/api/stats');
+        const stats = await res.json();
+
+        document.getElementById('totalLeads').textContent = stats.totalLeads;
+        document.getElementById('emailsSent').textContent = stats.emailsSent;
+        document.getElementById('emailsOpened').textContent = stats.emailsOpened;
+        document.getElementById('openRate').textContent = stats.openRate + '%';
+        document.getElementById('linksClicked').textContent = stats.linksClicked;
+        document.getElementById('clickRate').textContent = stats.clickRate + '%';
+
+        renderLeads(stats.leads);
+      } catch (err) {
+        console.error('Failed to load stats:', err);
+      }
+    }
+
+    function renderLeads(leads) {
+      const tbody = document.getElementById('leadsBody');
+      tbody.innerHTML = '';
+
+      if (leads.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="9" class="empty-state">No leads yet. Submit the form to see data here.</td></tr>';
+        return;
+      }
+
+      leads.slice().reverse().forEach(lead => {
+        const row = document.createElement('tr');
+        row.innerHTML = `
+          <td>${escapeHtml(lead.name)}</td>
+          <td>${escapeHtml(lead.email)}</td>
+          <td>${escapeHtml(lead.company || '-')}</td>
+          <td><span class="badge badge-category">${escapeHtml(lead.category || 'General Inquiry')}</span></td>
+          <td><span class="badge badge-${lead.priority?.toLowerCase() || 'low'}">${escapeHtml(lead.priority || 'Low')}</span></td>
+          <td>${lead.sent || 0}</td>
+          <td>${lead.opened || 0}</td>
+          <td>${lead.clicked || 0}</td>
+          <td>${formatDate(lead.created_at)}</td>
+        `;
+        tbody.appendChild(row);
+      });
+    }
+
+    function escapeHtml(text) {
+      const div = document.createElement('div');
+      div.textContent = text;
+      return div.innerHTML;
+    }
+
+    function formatDate(iso) {
+      const d = new Date(iso);
+      return d.toLocaleString();
+    }
+
+    loadStats();
+    setInterval(loadStats, 5000);
+  </script>
+</body>
+</html>
